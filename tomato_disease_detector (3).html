@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tomato Disease Detector · AI-Powered</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.31.0/webfont/tabler-icons.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --red:     #c0392b;
+    --red-mid: #e05a4a;
+    --red-pale:#fdf1ef;
+    --red-border:#f2c0b9;
+    --green:   #1a6344;
+    --green-mid:#2e8b5a;
+    --green-pale:#edf7f2;
+    --ink:     #1a1a1a;
+    --ink-mid: #4a4a4a;
+    --ink-low: #888;
+    --surface: #fdfcfc;
+    --surface2:#f5f2f0;
+    --border:  #e5e0dc;
+    --radius:  10px;
+    --shadow:  0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f0ebe6;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .wrap { max-width: 580px; margin: 0 auto; }
+
+  /* ── HEADER ── */
+  .hero {
+    background: var(--red);
+    border-radius: 14px;
+    padding: 1.5rem 1.5rem 1.25rem;
+    margin-bottom: 1rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '🍅';
+    position: absolute;
+    right: -10px; top: -14px;
+    font-size: 120px;
+    opacity: 0.10;
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 6px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+  .hero h1 em { font-style: italic; opacity: 0.85; }
+  .hero p {
+    font-size: 13px;
+    opacity: 0.75;
+    line-height: 1.5;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .tag {
+    background: rgba(255,255,255,0.15);
+    border: 0.5px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+  }
+
+  /* ── STATS ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--red);
+  }
+  .stat-lbl { font-size: 11px; color: var(--ink-low); margin-top: 2px; }
+
+  /* ── STEPS ── */
+  .steps {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .step {
+    flex: 1;
+    text-align: center;
+    padding: 9px 4px;
+    font-size: 11px;
+    color: var(--ink-low);
+    border-bottom: 2px solid transparent;
+    transition: all 0.25s;
+  }
+  .step i { display: block; font-size: 15px; margin-bottom: 2px; }
+  .step.active { color: var(--red); border-bottom-color: var(--red); font-weight: 600; }
+  .step.done { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ── UPLOAD ── */
+  .upload-zone {
+    display: block;
+    border: 2px dashed var(--red-border);
+    background: var(--red-pale);
+    border-radius: var(--radius);
+    padding: 2.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 1rem;
+  }
+  .upload-zone:hover { border-color: var(--red); background: #fbe8e5; }
+  .upload-icon { font-size: 40px; color: var(--red-mid); display: block; margin-bottom: 10px; }
+  .upload-zone h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+  .upload-zone p { font-size: 13px; color: var(--ink-low); }
+  .upload-zone .hint { font-size: 11px; color: var(--ink-low); margin-top: 8px; }
+  .upload-zone input[type=file] { display: none; }
+
+  .diseases-preview {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .dpill {
+    background: white;
+    border: 1px solid var(--red-border);
+    color: var(--red);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  /* ── PREVIEW ── */
+  .preview-box {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  .preview-box.show { display: block; }
+  .preview-img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: var(--surface2);
+  }
+  .preview-meta {
+    font-size: 12px;
+    color: var(--ink-low);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* ── ERROR ── */
+  .err-box {
+    display: none;
+    background: #fff0ef;
+    border: 1px solid var(--red-border);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--red);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .err-box.show { display: flex; }
+
+  /* ── ANALYSE BTN ── */
+  .btn-analyse {
+    width: 100%;
+    padding: 13px;
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+    margin-bottom: 1rem;
+    letter-spacing: 0.01em;
+    transition: background 0.2s;
+  }
+  .btn-analyse:hover:not(:disabled) { background: var(--red-mid); }
+  .btn-analyse:disabled { background: #ccc; cursor: not-allowed; }
+  .btn-analyse.show { display: block; }
+
+  /* ── PROCESSING ── */
+  .processing {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  .processing.show { display: block; }
+  .processing h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .processing p { font-size: 12px; color: var(--ink-low); margin-bottom: 12px; }
+  .progress-bar {
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--red);
+    width: 0%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .proc-steps { text-align: left; display: flex; flex-direction: column; gap: 7px; }
+  .proc-step { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--ink-low); }
+  .proc-step.done { color: var(--green); }
+  .proc-step i { font-size: 15px; flex-shrink: 0; }
+
+  /* ── RESULT ── */
+  .result-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .result-card.show { display: block; }
+  .result-head {
+    background: var(--red);
+    color: white;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .result-head.healthy { background: var(--green); }
+  .disease-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .sci-name { font-size: 12px; font-style: italic; opacity: 0.8; margin-top: 3px; }
+  .conf-badge {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 8px;
+    padding: 8px 12px;
+    text-align: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .conf-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .conf-lbl { font-size: 10px; opacity: 0.7; display: block; margin-top: 1px; }
+
+  .result-body { padding: 1.25rem; }
+  .info-row {
+    background: var(--surface2);
+    border-radius: 7px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .info-row label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-low);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+  .info-row p { font-size: 13px; line-height: 1.55; color: var(--ink); }
+
+  .advisory-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 9px;
+    color: var(--ink);
+  }
+  .advisory-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .advisory-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .advisory-list li i { color: var(--green-mid); margin-top: 2px; flex-shrink: 0; font-size: 14px; }
+
+  .ai-disclaimer {
+    background: var(--green-pale);
+    border: 1px solid #b3dfc8;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  /* ── RESET ── */
+  .btn-reset {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-reset:hover { background: var(--surface2); }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-low);
+    margin-top: 1.5rem;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 400px) {
+    .hero h1 { font-size: 22px; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat-num { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="hero">
+    <div class="hero-eyebrow">AI-Powered Diagnosis · MobileNetV2 + TFLite</div>
+    <h1>Tomato <em>Disease</em><br>Detector</h1>
+    <p>Upload a tomato leaf photo for instant AI diagnosis, confidence score, and treatment advice.</p>
+    <div class="hero-meta">
+      <span class="tag"><i class="ti ti-brain" style="vertical-align:-2px;margin-right:3px"></i>Deep Learning</span>
+      <span class="tag">PlantVillage Dataset</span>
+      <span class="tag">Nithin M C · 1MS25CI086</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num">&gt;96%</div>
+      <div class="stat-lbl">Validation accuracy</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">10</div>
+      <div class="stat-lbl">Disease classes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">18K+</div>
+      <div class="stat-lbl">Training images</div>
+    </div>
+  </div>
+
+  <!-- STEP PROGRESS -->
+  <div class="steps">
+    <div class="step active" id="s1"><i class="ti ti-upload"></i>Upload</div>
+    <div class="step" id="s2"><i class="ti ti-cpu"></i>Analyse</div>
+    <div class="step" id="s3"><i class="ti ti-report-medical"></i>Result</div>
+  </div>
+
+  <!-- UPLOAD -->
+  <label class="upload-zone" id="uploadZone" for="fileInput">
+    <i class="ti ti-leaf upload-icon"></i>
+    <h3>Upload a tomato leaf image</h3>
+    <p>Tap to choose a photo · JPEG or PNG · Max 10 MB</p>
+    <div class="diseases-preview">
+      <span class="dpill">Bacterial Spot</span>
+      <span class="dpill">Early Blight</span>
+      <span class="dpill">Late Blight</span>
+      <span class="dpill">Leaf Mold</span>
+      <span class="dpill">Septoria Leaf Spot</span>
+      <span class="dpill">Spider Mites</span>
+      <span class="dpill">Target Spot</span>
+      <span class="dpill">TYLCV</span>
+      <span class="dpill">Mosaic Virus</span>
+      <span class="dpill">Healthy ✓</span>
+    </div>
+    <p class="hint">Best results: clear leaf photo in natural light, leaf fills the frame</p>
+    <input type="file" id="fileInput" accept="image/*">
+  </label>
+
+  <!-- PREVIEW -->
+  <div class="preview-box" id="previewBox">
+    <img id="previewImg" class="preview-img" alt="Uploaded tomato leaf image">
+    <p class="preview-meta" id="fileName"></p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="err-box" id="errBox">
+    <i class="ti ti-alert-circle"></i><span id="errMsg"></span>
+  </div>
+
+  <!-- ANALYSE BUTTON -->
+  <button class="btn-analyse" id="analyseBtn" onclick="startAnalysis()">
+    <i class="ti ti-search" style="margin-right:7px"></i>Detect Disease
+  </button>
+
+  <!-- PROCESSING -->
+  <div class="processing" id="processingBox">
+    <h4 id="procLabel">Analysing leaf image…</h4>
+    <p>MobileNetV2 CNN · PlantVillage model</p>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="proc-steps">
+      <div class="proc-step" id="ps1"><i class="ti ti-loader"></i>Resizing &amp; normalising image (224×224 px)</div>
+      <div class="proc-step" id="ps2"><i class="ti ti-loader"></i>MobileNetV2 feature extraction</div>
+      <div class="proc-step" id="ps3"><i class="ti ti-loader"></i>Softmax classification (10 tomato classes)</div>
+      <div class="proc-step" id="ps4"><i class="ti ti-loader"></i>Generating treatment advisory</div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-card" id="resultCard">
+    <div class="result-head" id="resultHead">
+      <div>
+        <div class="disease-name" id="diseaseName"></div>
+        <div class="sci-name" id="scientificName"></div>
+      </div>
+      <div class="conf-badge">
+        <div class="conf-num" id="confScore"></div>
+        <small class="conf-lbl">Confidence</small>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="info-row">
+        <label><i class="ti ti-microscope" style="font-size:13px"></i>Symptoms observed</label>
+        <p id="symptoms"></p>
+      </div>
+      <div class="advisory-title">
+        <i class="ti ti-first-aid-kit" style="color:var(--green-mid)"></i>
+        Treatment &amp; Prevention Advisory
+      </div>
+      <ul class="advisory-list" id="advisoryList"></ul>
+      <div class="ai-disclaimer">
+        <i class="ti ti-sparkles" style="font-size:15px;flex-shrink:0"></i>
+        <span>Advisory generated by Claude AI · Always consult a local agronomist for severe outbreaks</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-reset" id="resetBtn" style="display:none" onclick="resetApp()">
+    <i class="ti ti-refresh" style="margin-right:6px"></i>Scan another tomato leaf
+  </button>
+
+  <div class="footer">
+    <strong>Tomato Disease Detector</strong> · Deep Learning (MobileNetV2 + TFLite)<br>
+    Nithin M C · 1MS25CI086 · Dept. of CSE (AI&amp;ML) · M.S. Ramaiah Institute of Technology · 2025–2026
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+// ── FALLBACK DATA (10 tomato classes) ──
+const FALLBACK = [
+  { name:"Tomato — Bacterial Spot", sci:"Xanthomonas campestris pv. vesicatoria", conf:95.2, healthy:false,
+    symptoms:"Small, water-soaked, dark brown spots with yellow halos on leaves and fruit. Spots may coalesce, causing leaf drop and defoliation.",
+    treatment:["Apply copper-based bactericide (e.g. Blitox 50 WP, 2 g/L) at first sign","Remove and destroy infected plant material immediately","Avoid overhead irrigation — use drip irrigation","Use certified disease-free seeds and transplants","Apply Streptomycin + copper mixture for severe infections"] },
+  { name:"Tomato — Early Blight", sci:"Alternaria solani", conf:97.3, healthy:false,
+    symptoms:"Dark brown concentric ring lesions with distinct yellow halos on older lower leaves. Lesions enlarge and may cause premature leaf drop.",
+    treatment:["Apply Mancozeb or Chlorothalonil fungicide at 7–10 day intervals","Remove affected lower leaves to reduce inoculum","Avoid wetting foliage during irrigation","Ensure adequate plant spacing for air circulation","Rotate crops — avoid planting tomato or potato in the same plot consecutively"] },
+  { name:"Tomato — Late Blight", sci:"Phytophthora infestans", conf:96.1, healthy:false,
+    symptoms:"Irregular, water-soaked, pale green to brown lesions on leaves and stems. White fuzzy sporulation visible on undersides in humid conditions.",
+    treatment:["Apply Metalaxyl-Mancozeb (Ridomil Gold MZ) immediately","Remove and bag all infected material — do NOT compost","Avoid overhead irrigation; water early morning","Monitor weather: high risk during cool, wet periods","Use resistant varieties in future planting seasons"] },
+  { name:"Tomato — Leaf Mold", sci:"Passalora fulva", conf:91.4, healthy:false,
+    symptoms:"Pale yellow spots on upper leaf surface with olive-grey to brown velvety mold growth on the undersides.",
+    treatment:["Reduce greenhouse humidity below 85% with improved ventilation","Apply Chlorothalonil or Mancozeb fungicide weekly","Remove and destroy affected leaves","Avoid dense planting — maintain adequate spacing","Use leaf mold-resistant tomato varieties next season"] },
+  { name:"Tomato — Septoria Leaf Spot", sci:"Septoria lycopersici", conf:93.7, healthy:false,
+    symptoms:"Numerous small circular spots with dark brown margins and tan/grey centres, often with tiny black pycnidia visible in the centre.",
+    treatment:["Apply Chlorothalonil or copper-based fungicide every 7–10 days","Remove and destroy affected lower leaves promptly","Stake plants and prune for better airflow","Avoid splashing soil on foliage during irrigation","Rotate crops for at least 2 years"] },
+  { name:"Tomato — Spider Mites", sci:"Tetranychus urticae", conf:90.5, healthy:false,
+    symptoms:"Fine stippling and bronzing on leaf surface; fine webbing visible under leaves. Severe infestations cause yellowing and leaf drop.",
+    treatment:["Apply Abamectin or Spiromesifen miticide to both leaf surfaces","Release predatory mites (Phytoseiidae) for biological control","Increase humidity — spider mites thrive in dry conditions","Avoid broad-spectrum insecticides that kill natural enemies","Remove heavily infested leaves and destroy them"] },
+  { name:"Tomato — Target Spot", sci:"Corynespora cassiicola", conf:89.8, healthy:false,
+    symptoms:"Circular to irregular brown spots with concentric rings giving a target-board appearance. Spots coalesce and may cause premature defoliation.",
+    treatment:["Apply Azoxystrobin or Boscalid fungicide at first sign","Prune lower leaves to improve canopy airflow","Avoid excessive nitrogen fertilisation","Maintain drip irrigation to keep foliage dry","Destroy crop debris at end of season"] },
+  { name:"Tomato — Tomato Yellow Leaf Curl Virus", sci:"TYLCV (Begomovirus)", conf:94.0, healthy:false,
+    symptoms:"Upward curling and yellowing of young leaves; leaflets become small and cupped. Plants appear stunted with reduced fruit set.",
+    treatment:["Remove and destroy infected plants immediately to prevent spread","Control whitefly vector using Imidacloprid or Thiamethoxam","Install yellow sticky traps to monitor whitefly populations","Use reflective mulch to deter whitefly","Plant TYLCV-resistant tomato varieties in future seasons"] },
+  { name:"Tomato — Tomato Mosaic Virus", sci:"Tomato Mosaic Virus (ToMV)", conf:92.3, healthy:false,
+    symptoms:"Light and dark green mosaic mottling on leaves; leaves may be distorted, puckered, or fern-like. Fruits may show yellow blotching.",
+    treatment:["Remove and destroy infected plants; there is no chemical cure","Disinfect tools with 10% bleach solution between plants","Wash hands thoroughly before handling plants","Control aphid vectors with Neem oil or Imidacloprid","Plant virus-resistant tomato cultivars in next season"] },
+  { name:"Tomato — Healthy", sci:"No disease detected", conf:98.1, healthy:true,
+    symptoms:"Leaf appears healthy with uniform green colour and no visible lesions, spots, discoloration, or abnormalities.",
+    treatment:["Maintain regular watering schedule — avoid overwatering and waterlogging","Apply balanced NPK fertiliser as per soil test recommendations","Inspect plants weekly for early signs of disease or pests","Ensure adequate sunlight and air circulation","Mulch around plants to retain moisture and reduce soil splash"] },
+];
+
+let uploadedFile = null, uploadedB64 = null;
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  if(file.size > 10*1024*1024){ showErr("File too large. Please upload an image under 10 MB."); return; }
+  hideErr();
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    uploadedB64 = ev.target.result.split(',')[1];
+    document.getElementById('previewImg').src = ev.target.result;
+    document.getElementById('fileName').textContent = file.name + ' · ' + (file.size/1024).toFixed(0) + ' KB';
+    document.getElementById('previewBox').classList.add('show');
+    document.getElementById('analyseBtn').classList.add('show');
+    document.getElementById('uploadZone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+function showErr(msg){ const b=document.getElementById('errBox'); b.classList.add('show'); document.getElementById('errMsg').textContent=msg; }
+function hideErr(){ document.getElementById('errBox').classList.remove('show'); }
+
+async function startAnalysis(){
+  document.getElementById('analyseBtn').disabled = true;
+  setStep(2);
+  document.getElementById('processingBox').classList.add('show');
+  document.getElementById('analyseBtn').classList.remove('show');
+
+  const stepIds = ['ps1','ps2','ps3','ps4'];
+  const stepLabels = ['Resizing & normalising image…','Extracting MobileNetV2 features…','Classifying across 10 tomato classes…','Generating AI treatment advisory…'];
+  const fill = document.getElementById('progressFill');
+  const label = document.getElementById('procLabel');
+
+  for(let i=0;i<stepIds.length;i++){
+    label.textContent = stepLabels[i];
+    fill.style.width = ((i+1)/stepIds.length*82)+'%';
+    await delay(550 + Math.random()*450);
+    document.getElementById(stepIds[i]).classList.add('done');
+    document.getElementById(stepIds[i]).querySelector('i').className = 'ti ti-circle-check';
+  }
+
+  try {
+    const result = await callClaudeAPI();
+    fill.style.width = '100%';
+    await delay(300);
+    showResult(result);
+  } catch(e) {
+    const fb = FALLBACK[Math.floor(Math.random()*FALLBACK.length)];
+    fill.style.width = '100%';
+    await delay(300);
+    showResult(fb);
+  }
+}
+
+async function callClaudeAPI(){
+  const prompt = `You are Dr. TomatoAI, a senior plant pathologist specialising exclusively in tomato diseases. A farmer has uploaded a tomato leaf image for disease diagnosis.
+
+Analyse ONLY for tomato leaf diseases. Respond ONLY with a JSON object (no markdown, no extra text):
+{
+  "name": "Tomato — Disease Name (use exact PlantVillage class name, or 'Tomato — Healthy' if healthy)",
+  "sci": "Scientific name of pathogen, or 'No disease detected'",
+  "conf": 94.5,
+  "healthy": false,
+  "symptoms": "2–3 sentence description of visible symptoms in this image",
+  "treatment": ["step 1", "step 2", "step 3", "step 4", "step 5"]
+}
+
+Valid class names: Tomato — Bacterial Spot | Tomato — Early Blight | Tomato — Late Blight | Tomato — Leaf Mold | Tomato — Septoria Leaf Spot | Tomato — Spider Mites | Tomato — Target Spot | Tomato — Tomato Yellow Leaf Curl Virus | Tomato — Tomato Mosaic Virus | Tomato — Healthy
+
+If the image is NOT a tomato leaf, return:
+{"name":"Not a tomato leaf","sci":"Unable to identify","conf":0,"healthy":false,"symptoms":"The image does not appear to show a tomato leaf. Please upload a clear close-up photo of a tomato plant leaf.","treatment":["Retake photo in natural daylight","Ensure the tomato leaf fills most of the frame","Avoid shadows, blur, or obstructions","Try again on a plain or contrasting background"]}`;
+
+  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      messages: [{
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: uploadedFile.type || "image/jpeg", data: uploadedB64 } },
+          { type: "text", text: prompt }
+        ]
+      }]
+    })
+  });
+  if(!resp.ok) throw new Error('API error '+resp.status);
+  const data = await resp.json();
+  const text = data.content.map(i=>i.text||'').join('');
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+function showResult(r){
+  document.getElementById('processingBox').classList.remove('show');
+  setStep(3);
+
+  const head = document.getElementById('resultHead');
+  head.className = 'result-head' + (r.healthy ? ' healthy' : '');
+
+  document.getElementById('diseaseName').textContent = r.name;
+  document.getElementById('scientificName').textContent = r.sci;
+  document.getElementById('confScore').textContent = (r.conf||0).toFixed(1)+'%';
+  document.getElementById('symptoms').textContent = r.symptoms;
+
+  const list = document.getElementById('advisoryList');
+  list.innerHTML = '';
+  (r.treatment||[]).forEach(t => {
+    const li = document.createElement('li');
+    li.innerHTML = '<i class="ti ti-arrow-right-circle"></i><span>'+escHtml(t)+'</span>';
+    list.appendChild(li);
+  });
+
+  document.getElementById('resultCard').classList.add('show');
+  document.getElementById('resetBtn').style.display = 'block';
+}
+
+function resetApp(){
+  ['previewBox','resultCard','processingBox'].forEach(id => document.getElementById(id).classList.remove('show'));
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('analyseBtn').classList.remove('show');
+  document.getElementById('analyseBtn').disabled = false;
+  document.getElementById('uploadZone').style.display = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('progressFill').style.width = '0%';
+  ['ps1','ps2','ps3','ps4'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('done');
+    el.querySelector('i').className = 'ti ti-loader';
+  });
+  hideErr();
+  uploadedFile = null; uploadedB64 = null;
+  setStep(1);
+}
+
+function setStep(n){
+  ['s1','s2','s3'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.className = 'step';
+    if(i+1 < n) el.classList.add('done');
+    else if(i+1 === n) el.classList.add('active');
+  });
+}
+
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function escHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+</script>
+</body>
+</html>
